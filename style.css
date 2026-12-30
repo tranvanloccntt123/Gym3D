@@ -105,3 +105,5 @@ h1,h2,h3{font-family:var(--head);font-weight:400;margin:0;line-height:1.05}
 
 .dx{background:#fff;border-radius:14px;padding:10px 14px;margin:10px 0}.dx b{font:400 17px/1.2 var(--head);color:var(--ink)}.dx p{margin:4px 0;font-size:15px}.dx .acts{margin-top:6px}
 .dx .kind{font:700 12px/1 Rubik,sans-serif;font-style:normal;background:var(--ink);color:var(--cream);border-radius:8px;padding:3px 8px;vertical-align:2px;margin-left:6px}
+
+#hud:has(#rep.tug) nav{display:none}#rep.tug #zone,#rep.tug #best{display:none}#rep.tug[data-k="1"] #track{background:#2f9e5b}#rep.tug[data-k="2"] #track{background:var(--coral)}#rep.tug #track::before{content:'';position:absolute;left:50%;top:0;bottom:0;width:2px;background:var(--cream);opacity:.6}

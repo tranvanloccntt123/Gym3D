@@ -68,7 +68,7 @@ export const DECOR = {
   }],
   shelf: ['Trophy wall', [13.4, 1.9, 18], [10, 1.6, 18.35], {
     none: ['Bare wall', 0, 'Nothing to show off yet', () => { }],
-    trophy: ['Trophy shelf', 150, 'Gains a cup for every job you finish', (k, n) => { for (let i = 0; i < 2; i++) { k.b.box(10.05, 1.25 + i * .62, 18.35, .32, .05, 1.35, wood); for (let j = 0; j < 5 - i; j++) { const z = 17.83 + j * .26 + i * .13, y = 1.3 + i * .62; if (i * 5 + j < n) { const c = i * 5 + j === 8 ? coral : '#e0a92e'; k.b.box(10.05, y, z, .13, .06, .13, ink); k.s.cyl(10.05, y + .06, z, .02, .1, c).cyl(10.05, y + .15, z, .045, .14, c, { rt: .08 }); } else k.b.box(10.05, y, z, .13, .03, .13, '#d8c5a0'); } } }],
+    trophy: ['Trophy shelf', 150, 'Gains a cup for every job you finish', (k, n) => { for (let i = 0; i < 3; i++) { k.b.box(10.05, 1.1 + i * .5, 18.35, .32, .05, 1.35, wood); for (let j = 0; j < 5; j++) { const z = 17.83 + j * .26, y = 1.15 + i * .5; if (i * 5 + j < n) { const c = i * 5 + j === 14 ? coral : '#e0a92e'; k.b.box(10.05, y, z, .13, .06, .13, ink); k.s.cyl(10.05, y + .06, z, .02, .1, c).cyl(10.05, y + .15, z, .045, .14, c, { rt: .08 }); } else k.b.box(10.05, y, z, .13, .03, .13, '#d8c5a0'); } } }],
   }],
   pet: ['Pet', [18.6, 1.6, 11.7], [15.4, .4, 14.6], {
     none: ['No pet', 0, 'Quiet in here', () => { }],
@@ -76,7 +76,7 @@ export const DECOR = {
     dog: ['Biscuit the dog', 400, 'Follows you around the flat', k => animal(k, 'dog')],
   }],
 };
-function animal(k, kind) {
+export function animal(k, kind) {
   const cat = kind === 'cat', c = cat ? '#f0a052' : '#c98f55', d = cat ? '#d97f2f' : '#fff3df', s = cat ? 1 : 1.35, a = new THREE.Group(), body = new Batch(), hd = new Batch(), tl = new Batch(), leg = new Batch();
   body.ball(0, .25, 0, .125, c, { sz: 1.75 }).ball(0, .24, .1, .115, d, { sy: .9 }).box(0, .33, .1, .2, .035, .05, coral); if (cat) for (const z of [-.12, -.03, .06]) body.box(0, .34 - Math.abs(z) * .1, z, .13, .035, .035, d);
   hd.ball(0, 0, 0, .115, c, { sy: .92 }).ball(0, -.035, .085, cat ? .05 : .062, cat ? cream : d, { sz: cat ? .8 : 1.35 }).ball(0, -.012, cat ? .125 : .165, .017, '#2a1a16'); for (const q of [-1, 1]) { hd.ball(q * .045, .025, .1, .017, '#21140f'); cat ? hd.add(new THREE.ConeGeometry(.042, .09, 4), q * .068, .115, -.01, d) : hd.box(q * .115, -.075, 0, .035, .13, .08, '#8a5a34'); }
