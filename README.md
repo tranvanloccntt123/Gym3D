@@ -18,5 +18,5 @@ Then open http://localhost:8000 in a browser.
 - `js/main.js`: game loop, missions, HUD, map
 - `js/world.js`: terrain, city, forest, beach
 - `js/body.js`, `js/anim.js`, `js/character.js`: character body, animation, creator
-- `js/data.js`: missions, NPCs, items, daily explore runs
+- `js/data.js`: missions, NPCs, items, daily explore runs, thief job (`HEISTS`)
 - `js/workout.js`, `js/program.js`: workout plan and set tracking

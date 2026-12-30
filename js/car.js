@@ -66,7 +66,7 @@ const KIND = {
   van: { zf: 2.0, zr: -2.08, w: .93, sill: .3, wh: [1.3, -1.32], r: .34, rim: 'steel', top: [[-2.1, 1.04], [-1, 1.04], [.8, 1.03], [1.4, 1.0], [2.02, .88]], cab: [1.35, .62, -1.82, -2.02], roof: 1.86, win: [[.05, .3], [.33, .6], [.63, .92]], rake: [.12, .05], grille: 'smile', two: 1 },
   truck: { zf: 2.8, zr: .95, w: .94, sill: .42, wh: [1.98], r: .42, rim: 'steel', top: [[.9, 1.24], [1.6, 1.24], [2.2, 1.23], [2.82, 1.1]], cab: [2.52, 2.08, 1.16, 1.0], roof: 2.12, win: [[.1, .74]], rake: [.06, 0], grille: 'bars' },
 };
-KIND.taxi = KIND.sedan;
+KIND.taxi = KIND.police = KIND.sedan;
 export function car(color, kind = 'sedan', driver) {
   const D = KIND[kind] || KIND.sedan, k = new Kit(), gl = new Kit(), { zf, zr, w: W, sill, r, cab: [ab, at, ct, cb], roof } = D, top = curve(D.top), ra = r + .055, L = zf - zr, rx = .15, ry = .085, crown = .035, paint2 = D.two ? '#fffaf0' : color;
   const plan = z => { const f = cl((z - (zf - .75)) / .75), b = cl(((zr + .6) - z) / .6); return W * (1 - .17 * f ** 2.4 - .1 * b ** 2.4) + D.wh.reduce((a, q) => a + (D.flare || .022) * Math.exp(-(((z - q) / .34) ** 2)), 0); };
@@ -123,6 +123,7 @@ export function car(color, kind = 'sedan', driver) {
   if (kind === 'suv' || kind === 'van') for (const s of [-1, 1]) { k.sheet((u, v) => { const a = v * 6.283, w = mix(.08, .94, u); return [s * (wR - .09) + C(a) * .018, ry2(.88, w) + .06 * Math.min(1, S(Math.PI * u) * 5) + S(a) * .016, up(.88, w)]; }, 24, 8, D.clad ? DARK : STEEL, D.clad ? MATTE : CHROME); }
   if (!truck && kind !== 'van') { const g = new THREE.SphereGeometry(.05, 12, 8); g.scale(.4, .8, 1.5); k.put(g, 0, ry2(0, .9) + .015, up(0, .9), color, PAINT, .35); }
   if (kind === 'suv' || kind === 'hatch' || kind === 'van') k.sheet((u, v) => { const x = u * 2 - 1; return [x * wR * .96, roof + .025 - v * .015 - x * x * .02, ct + .03 - v * .17 * (1 - .3 * x * x)]; }, 14, 3, color, PAINT);
+  if (kind === 'police') { k.pad(0, roof + .06, (at + ct) / 2, 1.0, .05, .2, INK, GLOSS); strip(zr + .5, zf - 1.05, q => Math.max(.56, low(q) + .035), .8, '#1f3f6e', PAINT, .012, 60, 6); }
   if (kind === 'taxi') { const y = roof + .075; k.pad(0, y + .07, (at + ct) / 2, .62, .17, .2, '#fff3c4', [.4, 0, .5]).pad(0, y, (at + ct) / 2, .68, .05, .26, INK, GLOSS); const T = ['111010010010010', '010101111101101', '101101010101101', '111010010010111']; for (const e of [-1, 1]) T.forEach((q, i) => [...q].forEach((b, j) => b === '1' && k.box(e * ((i - 1.5) * .115 + (j % 3 - 1) * .026), y + .12 - (j / 3 | 0) * .024, (at + ct) / 2 + e * .101, .025, .023, .006, INK, MATTE))); }
   // wipers, mirrors
   for (const [u0, u1] of [[-.62, -.05], [.02, .6]]) k.sheet((u, v) => { const q = front(mix(u0, u1, u), mix(.05, .12, u) + v * .014, .012); return q; }, 8, 1, '#0b0d0f', MATTE);
@@ -146,7 +147,9 @@ export function car(color, kind = 'sedan', driver) {
   const sk = new Kit(); sk.sheet((u, v) => { const t = u * 2 - 1, q = skin(mix(zr + .05, zf - .05, v), 1 - Math.abs(t)); return [q[0] * .92 * (t < 0 ? -1 : 1), q[1] - .04, q[2]]; }, 16, 28, INK, MATTE).box(0, sill + .1, (zf + zr) / 2, W * 1.6, .02, L * .94, INK, MATTE); sk.sheet((u, v) => { const a = sideP(1)(v, u < .5 ? u * 2 : 1); return [u < .5 ? a[0] * .93 : a[0] * .93 * (1 - (u - .5) * 4), a[1] - .04, a[2]]; }, 12, 12, INK, MATTE); if (truck) sk.box(0, 1.77, -.82, 2, 2, 3.34, INK, MATTE);
   const sh = sk.mesh(shade); sh.castShadow = true; sh.receiveShadow = false; g.add(sh); const G = gl.mesh(glassM); G.receiveShadow = false; G.renderOrder = 2; g.add(G);
   const W2 = { spin: [], steer: [] }, axles = truck ? [[1.98, 1], [-1.45, 0]] : [[D.wh[0], 1], [D.wh[1], 0]]; for (const [z, f] of axles) for (const s of [-1, 1]) { const q = new THREE.Group(), m = new THREE.Mesh(wheel(r, truck ? .28 : kind === 'coupe' ? .27 : .23, D.rim), opaque); m.scale.x = 1; q.position.set(s * (truck && !f ? .88 : plan(z) - (kind === 'coupe' ? .135 : .13)), r, z); q.rotation.y = s < 0 ? Math.PI : 0; m.castShadow = true; m.receiveShadow = true; q.add(m); g.add(q); W2.spin.push([m, s]); if (f) W2.steer.push([q, s]); }
-  g.userData = { r, wheels: W2, a: 0 }; return g;
+  g.userData = { r, wheels: W2, a: 0 };
+  if (kind === 'police') g.userData.lights = ['#ff3b30', '#2f6bff'].map((c, i) => { const m = new THREE.Mesh(new THREE.CapsuleGeometry(.062, .32, 4, 10).rotateZ(Math.PI / 2), new THREE.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: .15, roughness: .3 })); m.position.set(i ? -.25 : .25, roof + .135, (at + ct) / 2); g.add(m); return m.material; });
+  return g;
 }
 // Turns the wheels by the distance driven, and points the front pair into the bend
 export function roll(m, dist, steer = 0) { const u = m.userData; u.a = (u.a + dist / u.r) % 6.28319; for (const [w, s] of u.wheels.spin) w.rotation.x = u.a * s; for (const [q, s] of u.wheels.steer) q.rotation.y = (s < 0 ? Math.PI : 0) + steer; }

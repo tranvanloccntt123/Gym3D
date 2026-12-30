@@ -68,7 +68,7 @@ export const DECOR = {
   }],
   shelf: ['Trophy wall', [13.4, 1.9, 18], [10, 1.6, 18.35], {
     none: ['Bare wall', 0, 'Nothing to show off yet', () => { }],
-    trophy: ['Trophy shelf', 150, 'Gains a cup for every job you finish', (k, n) => { for (let i = 0; i < 2; i++) { k.b.box(10.05, 1.25 + i * .62, 18.35, .32, .05, 1.35, wood); for (let j = 0; j < 4; j++) { const z = 17.85 + j * .33, y = 1.3 + i * .62; if (i * 4 + j < n) { const c = i * 4 + j === 7 ? coral : '#e0a92e'; k.b.box(10.05, y, z, .13, .06, .13, ink); k.s.cyl(10.05, y + .06, z, .02, .1, c).cyl(10.05, y + .15, z, .045, .14, c, { rt: .08 }); } else k.b.box(10.05, y, z, .13, .03, .13, '#d8c5a0'); } } }],
+    trophy: ['Trophy shelf', 150, 'Gains a cup for every job you finish', (k, n) => { for (let i = 0; i < 2; i++) { k.b.box(10.05, 1.25 + i * .62, 18.35, .32, .05, 1.35, wood); for (let j = 0; j < 5 - i; j++) { const z = 17.83 + j * .26 + i * .13, y = 1.3 + i * .62; if (i * 5 + j < n) { const c = i * 5 + j === 8 ? coral : '#e0a92e'; k.b.box(10.05, y, z, .13, .06, .13, ink); k.s.cyl(10.05, y + .06, z, .02, .1, c).cyl(10.05, y + .15, z, .045, .14, c, { rt: .08 }); } else k.b.box(10.05, y, z, .13, .03, .13, '#d8c5a0'); } } }],
   }],
   pet: ['Pet', [18.6, 1.6, 11.7], [15.4, .4, 14.6], {
     none: ['No pet', 0, 'Quiet in here', () => { }],

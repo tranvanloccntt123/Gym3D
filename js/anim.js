@@ -98,6 +98,8 @@ export const jump = vy => ({ hips: [0, .96, 0], hipsR: [.12, 0, 0], footL: { p: 
 export const carryArms = { arm: { p: [.22, 1.06, .4], pole: [.7, -1, -.4], sp: 'chest' }, chest: [-.12, 0, 0] }; // hands ride with the chest so the box never slips out of them
 export const push = (ph, v) => { const g = gait(ph, Math.max(v, .01)); return { ...g, hips: [0, .84, -.18], hipsR: [.5, 0, 0], spine: [.18, 0, 0], chest: [.05, 0, 0], head: [-.6, 0, 0], arm: null, armL: { p: [.23, 1.2, .5], pole: [1, -.7, 0] }, armR: { p: [.23, 1.2, .5], pole: [1, -.7, 0] }, footL: { ...g.footL, p: [.13, g.footL.p[1], g.footL.p[2] - .38] }, footR: { ...g.footR, p: [.13, g.footR.p[1], g.footR.p[2] - .38] } }; };
 export const talk = t => ({ ...idle(t, .2), armR: { sw: .35 + S(t * 2.3) * .15, ab: .25, el: 1.5 + S(t * 3.1) * .25, tw: .2 }, head: [S(t * 2) * .05, S(t * .9) * .1, 0] });
+export const caught = t => ({ ...idle(t, .1), chest: [.12, 0, 0], head: [.35 + S(t * .8) * .04, S(t * .6) * .15, 0], arm: { p: [.05, .98, -.2], pole: [1, .1, -.5] } });
+export const struggle = (t, e) => ({ hips: [S(t * 9) * .03, .9, .04], hipsR: [mix(.1, .38, e), S(t * 7) * .16, 0], chest: [.1, S(t * 8) * .2, 0], head: [-.2, S(t * 6) * .3, 0], footL: { p: [.13, .1 + Math.max(0, S(t * 10)) * .1, .18], r: .1 }, footR: { p: [.13, .1 + Math.max(0, -S(t * 10)) * .1, -.2], r: .3 }, armL: { sw: 1 + S(t * 11) * .5, ab: .5, el: .9 }, armR: { sw: 1 - S(t * 11) * .5, ab: .5, el: .9 } });
 export const FLEX = [
   t => ({ ...idle(t, 1), chest: [-.14 + S(t * 3) * .015, 0, 0], arm: { p: [.3 - S(t * 3) * .008, 1.68, .03], pole: [1, .12, .1] }, foot: { p: [.19, .09, -.02], yaw: .5 }, hips: [0, .95, 0] }),
   t => ({ ...idle(t, 1), hipsR: [.14, 0, 0], chest: [.22, 0, 0], head: [-.3, 0, 0], arm: { p: [.1, 1.12 + S(t * 4) * .006, .3], pole: [1, .1, -.2] }, foot: { p: [.2, .09, -.02], yaw: .5 }, hips: [0, .93, -.03] }),
@@ -105,6 +107,7 @@ export const FLEX = [
 ];
 // Exercises: e = 0 is the finished lift, e = 1 the stretched position. `prop` says where the bar goes.
 export const EX = {
+  grab: e => ({ hips: [0, mix(.9, .86, e), mix(-.1, .02, e)], hipsR: [mix(-.12, .3, e), 0, 0], chest: [mix(-.05, .16, e), 0, 0], head: [mix(.05, -.3, e), 0, 0], footL: { p: [.18, .09, .22], yaw: .2 }, footR: { p: [.18, .09, -.34], yaw: .4, r: .15 }, arm: { p: [.2, 1.24, mix(.36, .56, e)], pole: [1, -.6, -.2] } }),
   bench: e => { const y = mix(1.1, .8, e); return { hips: [0, .56, 0], hipsR: [-Math.PI / 2, 0, 0], chest: [-.1, 0, 0], head: [.15, 0, 0], foot: { p: [.24, .09, .42], pole: [.3, 1, .4] }, arm: { grip: 1, p: [.36, y - .07, -.37 + e * .05], pole: [1, -.55, .35] }, prop: [0, y, -.37 + e * .05] }; },
   squat: e => ({ hips: [0, mix(.95, .53, e), mix(0, -.2, e)], hipsR: [mix(.08, .7, e), 0, 0], spine: [-.08, 0, 0], chest: [-.12, 0, 0], head: [mix(0, -.35, e), 0, 0], foot: { p: [.2, .09, -.02], yaw: .45, pole: [.45, 0, 1] }, arm: { grip: 1, p: [.36, 1.41, -.1], pole: [.3, -1, -.5], sp: 'chest' }, propChest: [0, 1.475, -.15] }),
   press: e => { const y = mix(2.03, 1.5, e); return { hips: [0, .97, -.01], chest: [-.1 * e - .02, 0, 0], head: [-.12 * e, 0, 0], foot: { p: [.17, .09, -.02], yaw: .3 }, arm: { grip: 1, p: [.31, y - .07, .03 + e * .16], pole: [.6, -1, .2] }, prop: [0, y, .03 + e * .17] }; },

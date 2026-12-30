@@ -1,9 +1,9 @@
 import * as THREE from 'three';
 import { Human, prepare, GROUPS, LOOKS, PATTERNS, GEAR, HAIRS, BEARDS, BUILDS, HEIGHTS, FACES, bodyOf, guessKg, D, restOf } from './body.js';
-import { Animator, gait, gaitRate, idle, jump, carryArms, push, talk, FLEX, EX } from './anim.js';
+import { Animator, gait, gaitRate, idle, jump, carryArms, push, talk, FLEX, EX, caught, struggle } from './anim.js';
 import * as W3 from './world.js';
 import { car, carEnv, roll } from './car.js';
-import { GN, TIERS, ITEMS, NPCS, QUESTS, SHIFT, STOPS, STYLE, AGAIN, DAILY } from './data.js';
+import { GN, TIERS, ITEMS, NPCS, QUESTS, SHIFT, STOPS, STYLE, AGAIN, DAILY, HEISTS } from './data.js';
 import { DECOR, homeSet, first as decoFirst, priceOf } from './home.js';
 import { characterScreen, HAIR_M, HAIR_F } from './character.js';
 import { audio, sfx } from './audio.js';
@@ -13,7 +13,7 @@ import { PHASE, DAYS, newProg, info, stepsOf, minutes, sync, ahead } from './pro
 const $ = s => document.querySelector(s), KEY = 'ironbay-save-1', clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const touch = matchMedia('(pointer:coarse)').matches, V3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const ALL = [...GROUPS, 'stamina'], START = 5;
-const freshState = () => ({ look: { sex: 'm', kg: 68, cm: 172, eye: LOOKS.eyes[0], beard: 'none', tights: 0, skin: LOOKS.skins[1], hair: 'short', hairColor: LOOKS.hairs[1], shirt: LOOKS.shirts[0] }, money: 40, energy: 63, min: 480, day: 1, mus: Object.fromEntries(ALL.map(g => [g, START])), sore: {}, today: {}, bag: {}, own: {}, top: 0, extra: {}, protein: 0, boost: 0, sprint: 0, done: {}, sets: 0, begun: 0, real: dayKey(), start: dayKey(), place: 'home', days: {}, log: [], tgt: {}, lv: {}, wt: [], unit: 'kg', prog: null, load: {}, home: {}, again: {}, sty: 1, p: [30, -10, Math.PI] });
+const freshState = () => ({ heist: 0, look: { sex: 'm', kg: 68, cm: 172, eye: LOOKS.eyes[0], beard: 'none', tights: 0, skin: LOOKS.skins[1], hair: 'short', hairColor: LOOKS.hairs[1], shirt: LOOKS.shirts[0] }, money: 40, energy: 63, min: 480, day: 1, mus: Object.fromEntries(ALL.map(g => [g, START])), sore: {}, today: {}, bag: {}, own: {}, top: 0, extra: {}, protein: 0, boost: 0, sprint: 0, done: {}, sets: 0, begun: 0, real: dayKey(), start: dayKey(), place: 'home', days: {}, log: [], tgt: {}, lv: {}, wt: [], unit: 'kg', prog: null, load: {}, home: {}, again: {}, sty: 1, p: [30, -10, Math.PI] });
 // an old save must not pick up the default weight, or its body would change
 const sizeKeep = (d, l = {}) => { const o = { ...d, ...l }; if (!l.kg) delete o.kg; return o; };
 let S = freshState(), saved = false;
@@ -292,10 +292,10 @@ function beginSet(st, i, o = {}) {
   T = { st, t, i, rep: 0, reps: o.reps, phase: 'down', k: 0, e: 0, res: [], job: o.job, wait: .7 }; mode = 'train'; P.set(st.x, st.y ?? .15, st.z); if (st.id === 'bench') P.x -= .37; ry = st.ry; speed = 0; hero.root.rotation.y = ry;
   yaw = ry + Math.PI + (st.id === 'job' && !st.bar ? 2.35 : st.id === 'bench' || st.id === 'situp' ? 1 : .62); pitch = .16;
   if (st.barbell) { hero.root.add(st.barbell); st.barbell.rotation.set(0, 0, 0); st.barbell.load(t.load); } if (st.id === 'curl') dbs.forEach(d => { d.visible = true; d.scale.setScalar(.8 + i * .25); });
-  $('#rep').hidden = false; $('#prompt').hidden = true; $('#repname').textContent = T.job ? 'Lift!' : `${st.name}, ${(st.id === 'run' ? ['jog', 'run', 'sprint'][i] : t.n.toLowerCase())}`; $('#rephint').innerHTML = touch ? 'Tap anywhere in the green zone' : '<kbd>E</kbd> or <kbd>Space</kbd> in the green zone';
+  $('#rep').hidden = false; $('#prompt').hidden = true; $('#rep [data-k]').textContent = 'Rack it'; $('#repname').textContent = T.job ? 'Lift!' : `${st.name}, ${(st.id === 'run' ? ['jog', 'run', 'sprint'][i] : t.n.toLowerCase())}`; $('#rephint').innerHTML = touch ? 'Tap anywhere in the green zone' : '<kbd>E</kbd> or <kbd>Space</kbd> in the green zone';
   const z1 = .94, z0 = z1 - t.zone; Object.assign($('#zone').style, { left: z0 * 100 + '%', width: t.zone * 100 + '%' }); Object.assign($('#best').style, { left: (z0 + t.zone * .3) * 100 + '%', width: t.zone * 40 + '%' }); repHud();
 }
-const repHud = () => { $('#repcount').textContent = `Rep ${Math.min(T.rep + 1, T.reps)} of ${T.reps}`; };
+const repHud = () => { $('#repcount').textContent = `${T.st.id === 'grab' ? 'Pull' : 'Rep'} ${Math.min(T.rep + 1, T.reps)} of ${T.reps}`; };
 function lift() {
   if (!T || T.real || T.phase !== 'down' || T.wait > 0) return; const z1 = .94, z0 = z1 - T.t.zone, k = T.k;
   let q; if (k < z0) { if (k < .15) return; q = 0; call('Too early'); } else if (k > z1) { q = 0; call('Too late'); } else if (k > z0 + T.t.zone * .3 && k < z0 + T.t.zone * .7) { q = 1; call('Perfect!'); } else { q = .7; call('Good'); }
@@ -311,7 +311,7 @@ function trainStep(dt) {
 function stopSet() { const st = T.st; if (st.barbell) { if (st.rest) { scene.add(st.barbell); st.barbell.position.set(...st.rest.slice(0, 3)); st.barbell.rotation.set(0, st.rest[3], 0); } else st.barbell.removeFromParent(); } dbs.forEach(d => d.visible = false); $('#rep').hidden = true; if (st.stand) P.set(st.stand[0], .15, st.stand[1]); else if (st.id === 'run') P.set(st.x, .15, st.z - 1.7); else if (st.id === 'pull') P.z = st.z + .9; else if (st.id === 'squat') P.z = st.z + 1.9; mode = 'play'; T = null; }
 function endSet() {
   const { res, job } = T, q = res.reduce((a, b) => a + b, 0) / res.length; stopSet();
-  if (q >= .55) return job(); sfx.fail(); toast('Not enough clean reps. Try the lift again.');
+  if (q >= .55) return job(); sfx.fail(); toast(finn?.st === 'held' ? 'Finn wriggled free. Catch up and hold on in the green zone' : 'Not enough clean reps. Try the lift again.');
 }
 function sleep() {
   modal(`${head('Home')}<p>Rest until 7:00? It refills your energy for sprinting and jobs. Muscles recover on real days, so come back tomorrow for those.</p><div class="acts"><button class="big" data-a="z">Rest</button></div>`, { x: close, z: () => { $('#modal').hidden = true; mode = 'busy'; $('#fade').classList.add('on'); sfx.sleep(); setTimeout(() => {
@@ -319,7 +319,7 @@ function sleep() {
 }
 
 // ---------- missions ----------
-let Q = null; const lacking = q => Object.keys(q.need).filter(g => S.mus[g] < q.need[g]), open = q => !S.done[q.id] && (!q.after || S.done[q.after]) && Q?.def !== q;
+let Q = null, finn = null, copCar = null; const lacking = q => Object.keys(q.need).filter(g => S.mus[g] < q.need[g]), open = q => !S.done[q.id] && (!q.after || S.done[q.after]) && Q?.def !== q;
 function startQuest(def) { Q = { def, i: -1, n: 0, objs: [], groups: {} }; nextStep(); }
 const dropObjs = () => { for (const o of Q.objs) { o.m.removeFromParent(); if (o.m.userData.wheels) o.m.traverse(q => q.geometry?.dispose()); const i = dyn.indexOf(o.c); if (i >= 0) dyn.splice(i, 1); if (o.b) W3.boxes.splice(W3.boxes.indexOf(o.b), 1); } Q.objs = []; if (hold) { hold.removeFromParent(); hold = null; } };
 function nextStep() {
@@ -329,6 +329,7 @@ function nextStep() {
     if (s.obj === 'crate' && !s.noTruck) { const t = car('#3a86c8', 'truck'); t.position.set(-23, 0, -57.6); t.rotation.y = -Math.PI / 2; scene.add(t); Q.objs.push({ m: t, b: W3.solid(-23.2, -57.6, 5.8, 2.2, 0, 2.6) }); } }
   if (s.t === 'push') s.at.forEach((a, i) => { const taxi = s.obj === 'taxi', m = taxi ? car('#ffc53d', 'taxi') : W3.boulder(); m.position.set(a[0], taxi ? 0 : 1, a[1]); if (taxi) m.rotation.y = Math.PI; scene.add(m); const o = { m, taxi, to: s.to[i], r: taxi ? 0 : 1.05 }; if (taxi) o.b = W3.solid(a[0], a[1], 1.9, 4.3, 0, 1.6); else { o.c = { x: a[0], z: a[1], r: 1.05, y1: 2 }; dyn.push(o.c); const pad = new THREE.Mesh(new THREE.CylinderGeometry(1.7, 1.7, .08, 28), new THREE.MeshStandardMaterial({ color: '#ff5a4e' })); pad.position.set(s.to[i][0], .06, s.to[i][1]); scene.add(pad); Q.objs.push({ m: pad, pad: 1 }); } Q.objs.push(o); });
   if (s.t === 'collect') s.pts.forEach(p => { const m = findable(s.obj); m.position.set(p[0], W3.height(p[0], p[1]) + .02, p[1]); m.rotation.y = Math.random() * 6; scene.add(m); Q.objs.push({ m, pick: p }); });
+  if (s.t === 'chase') setFinn(s); if (s.bag) give(sack(), 1.02, .36);
   if (s.bar) { const b = W3.barbell(); b.load(3); b.position.set(s.at[0], .95, s.at[1] - .4); scene.add(b); Q.objs.push({ m: b }); Q.bar = b; }
   hud();
 }
@@ -341,18 +342,18 @@ function findable(kind) {
   return g;
 }
 const give = (m, y, z) => { hold = m; m.position.set(0, y, z).sub(restOf('chest')); hero.b('chest').add(m); }; // the box sits on the chest, same as the hands
-function fail(t) { dropObjs(); sfx.fail(); call('Out of time'); toast(t); const npc = Q.def.by; Q = null; hud(); }
+function fail(t) { dropObjs(); sfx.fail(); call(Q.def.id === 'thief' ? 'Got away' : 'Out of time'); if (finn) finn.st = 'gone'; toast(t); const npc = Q.def.by; Q = null; hud(); }
 // Points at the next thing the money can buy
 function spendTip() { const L = []; for (const k in DECOR) for (const i in DECOR[k][3]) if (!ownsDeco(k, i)) L.push([priceOf(k, i), DECOR[k][3][i][0], 'Home goods, next to your flat']); for (const [k, i] of Object.entries(ITEMS)) if (i.shop && i.shop !== 'food' && !S.own[k]) L.push([i.price, i.n, i.shop === 'gear' ? 'Iron Supply' : 'Street Fit']); L.sort((a, b) => b[0] - a[0]); const q = L.find(x => x[0] <= S.money) || L[L.length - 1]; return q ? `<p class="sm">You have $${S.money}. ${q[0] <= S.money ? 'That is enough for' : `Save $${q[0] - S.money} more for`}: <b>${q[1]}</b>, $${q[0]}, at ${q[2]}.</p>` : ''; }
 function finish() {
   const d = Q.def; Q = null; S.money += d.pay; let dxAll = 0; if (d.daily) { const t = todayDx(); if (!t.done.includes(d.id)) t.done.push(d.id); if (t.done.length === t.ids.length && !t.bonus) { t.bonus = 1; S.money += 50; dxAll = 1; } } if (d.again) S.again[d.id] = dayKey(); else if (!d.repeat) S.done[d.id] = dayKey(); flatKit.set('shelf', homeOf('shelf'), cups()); sfx.win(); sfx.cash(); const c = NPCS[d.by];
   if (d.id === 'final') { S.own.gold = 1; S.extra.gold = true; dress(); confetti(); } if (d.id === 'tree') clearTree(); if (d.id === 'final') makeStatue();
-  modal(`<h2>${esc(d.n)}: done</h2><div class="delta">+$${d.pay}${dxAll ? ' +$50 bonus' : ''}</div><div class="say"><b>${c.n}</b><p>${d.end}${dxAll ? ' That is all three runs today. Here is a $50 bonus.' : d.daily ? ` ${todayDx().ids.length - todayDx().done.length} more explore runs left today.` : ''}</p></div>${spendTip()}<div class="acts"><button class="big" data-a="x">Continue</button></div>`, { x: close }); flexT = 0; hud(); save();
+  modal(`<h2>${esc(d.n)}: done</h2><div class="delta">+$${d.pay}${dxAll ? ' +$50 bonus' : ''}</div><div class="say"><b>${d.thanks || c.n}</b><p>${d.end}${dxAll ? ' That is all three runs today. Here is a $50 bonus.' : d.daily ? ` ${todayDx().ids.length - todayDx().done.length} more explore runs left today.` : ''}</p></div>${spendTip()}<div class="acts"><button class="big" data-a="x">Continue</button></div>`, { x: close }); flexT = 0; hud(); save();
 }
 function ev(name, g) { if (!Q) return; const s = Q.def.steps[Q.i]; if (s.t !== 'ev' || s.ev !== name && !(s.ev === 'group' && name === 'group')) return; if (name === 'group') { Q.groups[g] = 1; Q.n = Object.keys(Q.groups).length; } else Q.n++; if (name === 'set' && Q.def.id === 'first') Q.groups = {}; if (Q.n >= s.c) { sfx.check(); setTimeout(() => Q && nextStep(), 0); } hud(); }
-function target() { if (!Q) return null; const s = Q.def.steps[Q.i], v = a => V3(a[0], 0, a[1]); if (s.t === 'talk') { const n = npcs.find(n => n.id === s.npc); return V3(n.x, 0, n.z); } if (s.t === 'checks') return v(s.pts[Q.n]); if (s.t === 'carry') return v(hold ? s.to : s.from); if (s.t === 'push') { const o = Q.objs.find(o => o.to && !o.done); return o && v(Math.hypot(P.x - o.m.position.x, P.z - o.m.position.z) < 4 ? o.to : [o.m.position.x, o.m.position.z]); } if (s.t === 'lift') return v(s.at); if (s.t === 'collect') { let b = null, bd = 1e9; for (const o of Q.objs) if (o.pick && !o.done) { const d = Math.hypot(P.x - o.pick[0], P.z - o.pick[1]); if (d < bd) { bd = d; b = o.pick; } } return b && v(b); } if (s.t === 'ev') return s.at ? v(s.at) : here() ? null : V3(30, 0, -20); }
+function target() { if (!Q) return null; const s = Q.def.steps[Q.i], v = a => V3(a[0], 0, a[1]); if (s.t === 'talk') { const n = npcs.find(n => n.id === s.npc); return V3(n.x, 0, n.z); } if (s.t === 'checks') return v(s.pts[Q.n]); if (s.t === 'carry') return v(hold ? s.to : s.from); if (s.t === 'push') { const o = Q.objs.find(o => o.to && !o.done); return o && v(Math.hypot(P.x - o.m.position.x, P.z - o.m.position.z) < 4 ? o.to : [o.m.position.x, o.m.position.z]); } if (s.t === 'lift') return v(s.at); if (s.t === 'chase') return V3(finn.x, 0, finn.z); if (s.t === 'collect') { let b = null, bd = 1e9; for (const o of Q.objs) if (o.pick && !o.done) { const d = Math.hypot(P.x - o.pick[0], P.z - o.pick[1]); if (d < bd) { bd = d; b = o.pick; } } return b && v(b); } if (s.t === 'ev') return s.at ? v(s.at) : here() ? null : V3(30, 0, -20); }
 function questStep(dt) {
-  const s = Q.def.steps[Q.i]; if (s.time) { Q.time -= dt; if (Q.time <= 0) return fail(`Talk to ${NPCS[Q.def.by].n} to try again.`); }
+  const s = Q.def.steps[Q.i]; if (s.time && !(s.t === 'chase' && finn.st === 'wait')) { Q.time -= dt; if (Q.time <= 0) return fail(`Talk to ${NPCS[Q.def.by].n} to try again.`); }
   if (s.t === 'checks') { const p = s.pts[Q.n]; if (Math.hypot(P.x - p[0], P.z - p[1]) < 2.2) { Q.n++; if (Q.def.id === 'bell' && Q.n === s.pts.length) sfx.bell(); else sfx.check(); if (Q.n >= s.pts.length) return nextStep(); call(s.parcel ? 'Delivered' : s.names?.[Q.n - 1] || 'Checkpoint'); hud(); } }
   if (s.t === 'collect') for (const o of Q.objs) { if (!o.pick || o.done) continue; o.m.rotation.y += dt * 1.5; if (Math.hypot(P.x - o.pick[0], P.z - o.pick[1]) < 1.8) { o.done = 1; o.m.removeFromParent(); Q.n++; sfx.check(); if (Q.n >= s.pts.length) return nextStep(); call(s.names?.[Q.n - 1] || 'Found one'); hud(); } }
   if (s.t === 'push') { pushing = Math.max(0, pushing - dt * 5); for (const o of Q.objs) { if (!o.to || o.done) continue; const m = o.m.position; if (Math.hypot(m.x - o.to[0], m.z - o.to[1]) < s.r * .62) { o.done = 1; Q.n++; sfx.check(); call('In place'); if (!o.taxi) { m.x = o.to[0]; m.z = o.to[1]; o.c.x = m.x; o.c.z = m.z; } hud(); if (Q.n >= s.to.length) return nextStep(); } } }
@@ -366,6 +367,53 @@ function pushStep(dx, dz, dt) {
   return 1;
 }
 function say(npc, lines, then) { let i = 0; const c = NPCS[npc.id]; npc.ry = Math.atan2(P.x - npc.x, P.z - npc.z); npc.talk = 1; ry = npc.ry + Math.PI; yaw = ry + 1.05; pitch = .08; const d = () => modal(`<div class="say"><b>${c.n}</b><p>${lines[i]}</p></div><div class="acts"><button class="big" data-a="x">${i < lines.length - 1 ? 'Next' : 'Continue'}</button></div>`, { x: () => { if (++i < lines.length) d(); else { npc.talk = 0; close(); then?.(); } } }, 'low'); d(); }
+// ---------- the thief ----------
+// Finn runs the pavements. At every corner he picks the way that leads away from the player, and he slows down as he tires.
+const LANE = [-55, -7, 7, 55];
+function sack() { const g = new THREE.Group(), M = c => new THREE.MeshStandardMaterial({ color: c, roughness: .85 }), a = new THREE.Mesh(new THREE.SphereGeometry(.2, 20, 14), M('#c9a46a')), b = new THREE.Mesh(new THREE.CylinderGeometry(.1, .05, .12, 14), M('#c9a46a')), c = new THREE.Mesh(new THREE.TorusGeometry(.058, .016, 8, 16), M('#ff5a4e')); a.scale.set(1, 1.05, .85); b.position.y = .25; c.position.y = .2; c.rotation.x = Math.PI / 2; g.add(a, b, c); for (const s of [1, -1]) { const l = W3.label('$', .2, .2, { fg: '#0e4a54', size: .9 }); l.position.z = s * .178; if (s < 0) l.rotation.y = Math.PI; g.add(l); } g.traverse(o => { if (o.isMesh) o.castShadow = true; }); return g; }
+function thiefJob(q) {
+  const k = HEISTS[S.heist % HEISTS.length], w = W.shops[k.shop], who = NPCS[Object.keys(NPCS).find(i => NPCS[i].shop === k.shop)].n;
+  return { ...q, thanks: who, end: k.end, intro: q.again ? `Finn is out again. This time it was ${k.loot.replace(/^my/, 'the')} from ${k.place}. Up for another run?` : `Slippery Finn just grabbed ${k.loot.replace(/^my/, 'the')} from ${k.place}. My car is no use on the pavement. Can you run the thief down?`,
+    steps: [{ t: 'chase', time: 75, from: [w.x, w.z], place: k.place, txt: `Find Finn near ${k.place}` }, { t: 'checks', bag: 1, pts: [[w.x, w.z]], txt: `Bring the bag back to ${who}` }] };
+}
+function setFinn(s) {
+  if (!finn) {
+    const h = new Human({ sex: 'm', build: 'athletic', height: 'average', skin: '#f3c9a5', hair: 'short', hairColor: '#4a2c1a', face: 'long', eyes: 'narrow', nose: 'long', mouth: 'smile', brow: 'angled', beard: 'none', headwear: 'cap', pattern: 'hoops', accent: '#22262e', tights: 1, type: 0, shirt: '#fffaf0', shorts: '#22262e', shoes: '#ff5a4e', trim: '#22262e' });
+    h.setMuscles({ ...Object.fromEntries(GROUPS.map(g => [g, .15])), belly: 0, soft: h.build.soft }); const bag = sack(); bag.position.set(0, .06, -.3); h.b('chest').add(bag); scene.add(h.root); finn = { h, bag, ph: 0 }; const A = new Animator(h); finn.anim = (p, dt) => { A.set(finn.st); A.apply(p, dt); h.blink(dt); };
+  }
+  const o = LANE.reduce((a, b) => Math.abs(b - s.from[1]) < Math.abs(a - s.from[1]) ? b : a), x = s.from[0] + 2.4, a = [LANE.filter(v => v < x).pop(), o], b = [LANE.find(v => v > x), o];
+  Object.assign(finn, { st: 'wait', x, z: o, v: 0, t: 0, dash: 0, ry: 0, cur: 0, a, b, sayT: 0 }); finn.bag.visible = finn.h.root.visible = true; cop(false);
+}
+const cop = at => { const n = npcs.find(n => n.id === 'vega'), c = NPCS.vega; n.x = at ? at[0] : c.x; n.z = at ? at[1] : c.z; n.y = W3.groundAt(n.x, n.z, 1); n.ry = at ? at[2] : c.ry; return n; };
+const shout = t => { finn.txt = t; finn.sayT = 2.4; }, gap = () => Math.hypot(P.x - finn.x, P.z - finn.z);
+function corner(from, back) { // best next corner: far from the player, and never past them
+  const i = LANE.indexOf(from[0]), j = LANE.indexOf(from[1]); let best, bs = -1e9;
+  for (const [p, q] of [[i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1]]) { if (LANE[p] === undefined || LANE[q] === undefined) continue; const n = [LANE[p], LANE[q]], l = Math.hypot(n[0] - from[0], n[1] - from[1]), dx = (n[0] - from[0]) / l, dz = (n[1] - from[1]) / l, px = P.x - from[0], pz = P.z - from[1], pl = Math.hypot(px, pz) || 1; const sc = -(dx * px + dz * pz) / pl * 30 + Math.hypot(n[0] - P.x, n[1] - P.z) * .3 - (back && n[0] === back[0] && n[1] === back[1] ? 14 : 0) + Math.random() * 10; if (sc > bs) { bs = sc; best = n; } }
+  return best;
+}
+function grab() {
+  const f = finn, dx = f.x - P.x, dz = f.z - P.z, r = Math.atan2(dx, dz), strong = (S.mus.arms + S.mus.back) / 2 >= 30; f.st = 'held'; f.v = 0; f.hold = [P.x, P.z, r]; sfx.good(); keys.clear();
+  beginSet({ id: 'grab', ex: 'grab', x: P.x, z: P.z, y: P.y, ry: r }, strong ? 0 : 1, { reps: 4, job: () => { f.st = 'caught'; f.bag.visible = false; sfx.check(); call('Caught!'); const at = [1, -1].map(k => { const o = V3(f.x + Math.cos(r) * 1.2 * k, P.y, f.z - Math.sin(r) * 1.2 * k), c = o.clone(); collide(c, .34); return [o.distanceTo(c), c]; }).sort((a, b) => a[0] - b[0])[0][1], n = cop([at.x, at.z, r + Math.PI]); say(n, ['Got you, Finn! Nice work, that was some run.', `I will take it from here. ${Q.def.steps[1].txt}, would you?`], () => nextStep()); f.cur = f.ry = r + Math.PI; } });
+  $('#repname').textContent = 'Hold on!'; $('#rep [data-k]').textContent = 'Let go';
+  const room = a => clearRay(V3(P.x, P.y + 1.4, P.z), V3(-Math.sin(a) * .98, .16, -Math.cos(a) * .98), 5); yaw = [r + 1.1, r - 1.1, r + 2.2, r - 2.2, r].map(a => [room(a), a]).reduce((a, b) => b[0] > a[0] + .3 ? b : a)[1];
+}
+function finnStep(dt) {
+  const f = finn; if (copCar) { const on = f && ['run', 'held', 'caught'].includes(f.st), k = Math.floor(time * 5) % 2; copCar.forEach((m, i) => m.emissiveIntensity = on ? (i === k ? 3 : .1) : .15); }
+  if (!f || f.st === 'off') return; const d = gap(), s = Q?.def.steps[Q.i];
+  if (f.st === 'wait' && mode === 'play' && d < 15) { f.st = 'run'; if (Math.abs(f.a[0] - P.x) > Math.abs(f.b[0] - P.x)) [f.a, f.b] = [f.b, f.a]; f.t = 0; s.txt = 'Catch Finn! Cut corners and sprint'; S.energy = Math.max(S.energy, 45); sfx.siren(); call('Stop, thief!'); shout('You will never catch me!'); hud(); }
+  if (f.st === 'held') { const [hx, hz, r] = f.hold; if (!T) { f.st = 'run'; f.dash = 1.5; f.a = [f.x, f.z]; shout('Ha! Too slippery!'); yaw = Math.atan2(f.b[0] - f.x, f.b[1] - f.z); } else { const e = T.e, q = .62 + e * .24; f.x = hx + Math.sin(r) * q; f.z = hz + Math.cos(r) * q; f.ry = r; } }
+  if (f.st === 'run' && mode === 'play') {
+    f.t += dt; f.dash = Math.max(0, f.dash - dt); let dx = f.b[0] - f.x, dz = f.b[1] - f.z, l = Math.hypot(dx, dz);
+    if (l < .3) { const p = f.b; f.b = corner(p, f.a); f.a = p; dx = f.b[0] - f.x; dz = f.b[1] - f.z; l = Math.hypot(dx, dz); }
+    else if (!f.dash && d < 8 && d > 1 && ((P.x - f.x) * dx + (P.z - f.z) * dz) / (d * l) > .75) { const on = LANE.includes(f.a[0]) && LANE.includes(f.a[1]); if (on) { [f.a, f.b] = [f.b, f.a]; f.dash = .7; if (Math.random() < .5) shout('Whoa!'); dx = f.b[0] - f.x; dz = f.b[1] - f.z; l = Math.hypot(dx, dz) || 1; } }
+    const want = f.dash ? 8.6 : d > 26 ? 4.4 : 7.3 - Math.min(1.9, f.t * .045); f.v += clamp(want - f.v, -9 * dt, 12 * dt); const m = Math.min(l, f.v * dt); f.x += dx / l * m; f.z += dz / l * m; f.ry = Math.atan2(dx, dz); f.ph += gaitRate(Math.max(.1, f.v)) * dt;
+    if (d < 1.1 && !f.dash && P.y < 1.2) grab();
+  }
+  if ((f.st === 'caught' || f.st === 'gone') && (d > 24 || Q && Q.def.id !== 'thief')) { f.st = 'off'; f.h.root.visible = false; cop(false); return; }
+  const y = W3.groundAt(f.x, f.z, .6); f.y = (f.y ?? y) + (y - (f.y ?? y)) * Math.min(1, dt * 14); let a = f.ry - f.cur; a = Math.atan2(Math.sin(a), Math.cos(a)); f.cur += a * Math.min(1, dt * 11); f.h.root.position.set(f.x, f.y, f.z); f.h.root.rotation.y = f.cur;
+  const p = f.st === 'run' ? gait(f.ph, f.v) : f.st === 'held' ? struggle(time, T?.e || 0) : f.st === 'caught' ? caught(time) : { ...idle(time, .1), head: [0, Math.sin(time * 1.6) * .8, 0] }; f.h.setFist(f.st === 'run'); f.anim(p, dt);
+  if (f.sayT > 0) { f.sayT -= dt; if (mode === 'play') tag('finn', V3(f.x, f.y + 2.12, f.z), f.txt, 'say'); }
+}
 // A finished job can be done once more each real day, for half the pay
 function again(id) { if (Q) return null; const q = QUESTS.find(q => q.by === id && AGAIN[q.id] && S.done[q.id] && S.done[q.id] !== dayKey() && S.again[q.id] !== dayKey()); return q ? { ...q, again: 1, pay: q.pay / 2, intro: AGAIN[q.id] } : null; }
 // Scout Kai: three explore runs a day, picked from the pool by the date
@@ -382,8 +430,9 @@ function talkTo(npc) {
   const c = NPCS[npc.id], s = Q?.def.steps[Q.i]; if (s?.t === 'talk' && s.npc === npc.id) return say(npc, s.say, () => { sfx.check(); nextStep(); });
   if (c.shop) return shopPanel(c.shop); if (npc.id === 'kai') return scoutPanel(npc); if (npc.id === 'coach' && !Q) return say(npc, [c.lines[npc.li++ % c.lines.length]], () => trainPanel());
   let q = QUESTS.find(q => q.by === npc.id && open(q)) || again(npc.id); if (!q && npc.id === 'dana' && S.done.parcel && !Q) { q = SHIFT; const st = [...STOPS].sort(() => Math.random() - .5).slice(0, 3); let L = 0, a = [36, 8]; for (const p of st) { L += Math.abs(p[0] - a[0]) + Math.abs(p[1] - a[1]); a = p; } q.steps[0].pts = st; q.steps[0].time = Math.round(L / 4 + 12); }
+  if (q?.id === 'thief') q = thiefJob(q);
   if (q && !Q) { const no = lacking(q); npc.ry = Math.atan2(P.x - npc.x, P.z - npc.z); npc.talk = 1; ry = npc.ry + Math.PI; yaw = ry + 1.05; pitch = .08; const x = () => { npc.talk = 0; close(); };
-    return modal(`<div class="say"><b>${c.n}</b><p>${q.intro || 'Three more parcels, fresh off the van. Want the shift?'}</p></div><div class="need">${Object.entries(q.need).map(([g, v]) => `<span class="${S.mus[g] < v ? 'no' : ''}">${GN[g]} ${Math.floor(S.mus[g])} / ${v}</span>`).join('')}<span>Pays $${q.pay}</span></div>${no.length ? `<p>Not strong enough yet. Do some real ${no.map(g => GN[g].toLowerCase()).join(', ')} sets and come back.</p>` : ''}<div class="acts"><button class="big" data-a="ok" ${no.length ? 'disabled' : ''}>Take the job</button><button data-a="x">Not now</button></div>`, { x, ok: () => { x(); startQuest(q); } }, 'low'); }
+    return modal(`<div class="say"><b>${c.n}</b><p>${q.intro || 'Three more parcels, fresh off the van. Want the shift?'}</p></div><div class="need">${Object.entries(q.need).map(([g, v]) => `<span class="${S.mus[g] < v ? 'no' : ''}">${GN[g]} ${Math.floor(S.mus[g])} / ${v}</span>`).join('')}<span>Pays $${q.pay}</span></div>${no.length ? `<p>Not strong enough yet. Do some real ${no.map(g => GN[g].toLowerCase()).join(', ')} sets and come back.</p>` : ''}<div class="acts"><button class="big" data-a="ok" ${no.length ? 'disabled' : ''}>Take the job</button><button data-a="x">Not now</button></div>`, { x, ok: () => { x(); startQuest(q); if (q.id === 'thief') S.heist++; } }, 'low'); }
   if (Q && Q.def.by === npc.id) return say(npc, [Q.def.steps[Q.i].txt + '. You can do it.']);
   if (Q && q) return say(npc, [`Finish "${Q.def.n}" first, then come see me.`]);
   if (QUESTS.some(q => q.by === npc.id && !S.done[q.id] && q.id !== 'first')) return say(npc, ['I may have a job for you soon. Help the others in town first.']);
@@ -400,6 +449,7 @@ function findNear() {
   const s = Q?.def.steps[Q.i];
   if (s?.t === 'carry') { if (!hold && Q.pile.length) add(s.from[0], s.from[1], 1.9, 'Pick up', () => { const m = Q.pile.pop(); m.removeFromParent(); m.rotation.set(0, 0, 0); give(m, s.obj === 'crate' ? .92 : 1.12, .42); sfx.good(); hud(); }, 3); if (hold) add(s.to[0], s.to[1], 2.4, 'Put down', () => { const m = hold; hold = null; scene.add(m); m.position.set(s.to[0] + (Q.n % 2) * .7 - .3, W3.groundAt(s.to[0], s.to[1], 2) + (s.obj === 'crate' ? (Q.n >> 1) * .48 : .3), s.to[1] - .7); Q.n++; sfx.clank(); if (Q.n >= s.c) nextStep(); else hud(); }, 3); }
   if (hold) return near = L[0] || null;
+  if (s?.t === 'chase' && finn.st === 'run' && !finn.dash) add(finn.x, finn.z, 2.3, 'Grab Finn', grab, 9);
   if (s?.t === 'lift') add(s.at[0], s.at[1], 1.9, s.txt, () => { const st = { id: 'job', ex: s.ex, x: s.at[0], z: s.at[1], y: W3.groundAt(s.at[0], s.at[1], P.y + .4), ry: s.ry, barbell: Q.bar && s.bar ? Q.bar : null, bar: s.bar }; if (st.barbell) st.rest = [s.at[0], .95, s.at[1] - .4, 0]; beginSet(st, s.tier, { reps: s.reps, job: nextStep }); }, 3);
   for (const st of Object.values(W.stations)) add(...(st.stand || [st.x, st.z]), 2.1, st.name, () => pickStation(st));
   if (W3.inPark(P) || P.x < -44 && P.z > 44) { for (const g in W3.PARKSPOT) add(W3.PARKSPOT[g], 46, 1.9, `Train ${GN[g].toLowerCase()}`, () => pickReal(g, 'park')); add(...W.lap, 1.9, 'Walk or run a lap', () => pickReal('stamina', 'park')); add(...W.board, 1.7, "Today's workout", () => trainPanel()); }
@@ -492,10 +542,10 @@ function step(dt, render = true) {
   time += dt; if (CH.active) return CH.step(dt, render); live = new Set(); const run = mode === 'play' || mode === 'train';
   if (mode === 'play') { movePlayer(dt); S.min += dt; S.sprint = Math.max(0, S.sprint - dt); if (S.min >= 1440) S.min -= 1440; } else speed = 0;
   if (T) trainStep(dt); if (rest?.t > 0 && mode === 'modal') { const a = Math.ceil(rest.t); rest.t -= dt; const b = Math.max(0, Math.ceil(rest.t)), e = $('#restn'); if (a !== b && e) { e.textContent = b || 'Go'; if (!b) { sfx.check(); if (rest.auto) return acts.next?.(); voice.say('Rest is over. Ready when you are.'); } } } if (mode === 'play' && Q) questStep(dt); if (mode === 'play') pump = Math.max(0, pump - dt / 80);
-  poseHero(dt); camera(dt); flatKit.update(dt, time, P, W3.inHome(P), mode === 'train' || !!rest); crowd(dt); findNear(); W.update(dt, S.min / 60 % 24, P, W3.inGym(P) || W3.inHome(P) || !!deco);
+  poseHero(dt); camera(dt); flatKit.update(dt, time, P, W3.inHome(P), mode === 'train' || !!rest); crowd(dt); finnStep(dt); findNear(); W.update(dt, S.min / 60 % 24, P, W3.inGym(P) || W3.inHome(P) || !!deco);
   if (touch) $('#touch').hidden = mode !== 'play';
   $('#prompt').hidden = !(mode === 'play' && near); if (near && mode === 'play') $('#prompt span').textContent = near.label;
-  const t = run && !T && target(); beacon.visible = !!t; if (t) { t.y = W3.groundAt(t.x, t.z, 40 * (t.z < -93)); beacon.position.copy(t); beacon.material.uniforms.t.value = time; const d = Math.hypot(t.x - P.x, t.z - P.z); if (d > 3.5) tag('goal', t.clone().setY(t.y + 2.7), Math.round(d) + ' m', 'goal'); }
+  const t = run && !T && target(); beacon.visible = !!t && !(finn?.st === 'run' && Math.hypot(finn.x - P.x, finn.z - P.z) < 22); if (t) { t.y = W3.groundAt(t.x, t.z, 40 * (t.z < -93)); beacon.position.copy(t); beacon.material.uniforms.t.value = time; const d = Math.hypot(t.x - P.x, t.z - P.z); if (d > 3.5) tag('goal', t.clone().setY(t.y + 2.7), Math.round(d) + ' m', 'goal'); }
   if (run) for (const n of npcs) if (n.id) { const d = Math.hypot(P.x - n.x, P.z - n.z), q = !Q && (QUESTS.some(q => q.by === n.id && open(q)) || n.id === 'kai' && S.done.first && dxLeft() > 0); if (q && d < (n.id === 'kai' ? 140 : 90)) tag('q' + n.id, V3(n.x, n.y + 2.5, n.z), '!', 'q'); else if (d < 60 && d >= 9 && again(n.id)) tag('q' + n.id, V3(n.x, n.y + 2.5, n.z), '$', 'q pay'); else if (d < 9 && !n.talk && mode === 'play') tag('n' + n.id, V3(n.x, n.y + 2.1, n.z), n.n); }
   for (const [id, x] of tags) if (!live.has(id)) { x.e.remove(); tags.delete(id); }
   if (conf) { conf.t += dt; const o = new THREE.Object3D(); conf.p.forEach((p, i) => { p[1] = Math.max(P.y + .02, p[1] - dt * 1.6); o.position.set(p[0] + Math.sin(time * 2 + p[3]) * .3, p[1], p[2]); o.rotation.set(time * 3 + p[3], p[3], time * 2); o.updateMatrix(); conf.m.setMatrixAt(i, o.matrix); }); conf.m.instanceMatrix.needsUpdate = true; if (conf.t > 12) { conf.m.removeFromParent(); conf = null; } }
@@ -518,6 +568,7 @@ async function boot(prev) {
   for (const [ex, sex, shirt, hair] of [['bike', 'f', '#12b5b0', 'bun'], ['elliptical', 'm', '#ffc53d', 'short']]) { const st = W.spare[ex]; addN(null, { m: .4, belly: 0, look: { sex, hair, hairColor: '#2b1a12', skin: LOOKS.skins[sex === 'f' ? 2 : 0], shirt, shorts: '#1d2b3a', shoes: '#fffaf0', type: 1, build: 'athletic', height: 'average' } }, st.x, st.z, .15, 0, { gear: st, ex }); }
   carEnv(R); [['#d8342b', 'coupe', ['#22262e', '#dba077', '#1d1512']], ['#1f9d99', 'hatch', ['#ffc53d', '#8a5232', '#1d1512']], ['#f4f1e8', 'suv', ['#2f6bff', '#f3c9a5', '#9a5a2a']], ['#2f6fb8', 'sedan', ['#fffaf0', '#b9774d', '#4a2c1a']], ['#ffc02e', 'taxi', ['#12b5b0', '#dba077', '#8a8f98']]].forEach(([c, kind, who], i) => { const m = car(c, kind, who); scene.add(m); autos.push(m); const d = [{ x: 0, z: 0, r: 1.05, y1: 1.5 }, { x: 0, z: 0, r: 1.05, y1: 1.5 }]; dyn.push(...d); cars.push({ m, s: i * 95, v: 0, top: 6.5 + i * .5, d }); });
   for (const [x, z, r, c, kind] of [[27, -3.7, Math.PI / 2, '#e9b92c', 'hatch'], [-20, 3.7, -Math.PI / 2, '#ff7a5c', 'van'], [-3.7, 24, 0, '#2e4a55', 'suv'], [3.7, -30, Math.PI, '#8f2436', 'sedan']]) { const m = car(c, kind); autos.push(m); m.position.set(x, 0, z); m.rotation.y = r; scene.add(m); const h = Math.abs(Math.sin(r)) > .5; W3.solid(x, z, h ? 4.3 : 1.9, h ? 1.9 : 4.3, 0, 1.6); }
+  { const m = car('#f7f5ee', 'police'); autos.push(m); m.position.set(3.7, 0, -14); m.rotation.y = Math.PI; scene.add(m); copCar = m.userData.lights; for (const s of [1, -1]) { const l = W3.label('POLICE', 1.15, .19, { bg: '#1f3f6e', size: .9 }); l.position.set(s * .925, .69, -.1); l.rotation.y = s * Math.PI / 2; m.add(l); } W3.solid(3.7, -14, 1.9, 4.3, 0, 1.6); }
   { const q = new W3.Batch(); q.cyl(0, -6, 0, .42, 12, '#7a4f30', { rt: .28, s: 10 }); for (let i = 0; i < 9; i++) q.add(new THREE.ConeGeometry(1.1 - i * .07, 1.5, 8), 0, .6 + i * .65, 0, i % 2 ? '#2f6b43' : '#418a54'); treeObj = new THREE.Group(); const m = q.mesh(); m.rotation.z = Math.PI / 2; treeObj.add(m); treeObj.position.set(0, .35, -96.3); scene.add(treeObj); treeBox = W3.solid(0, -96.3, 11.6, 1.2, 0, 3); }
   beacon = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 14, 24, 1, true).translate(0, 7, 0), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: 0 } }, vertexShader: 'varying float y;void main(){y=position.y/14.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: 'uniform float t;varying float y;void main(){float a=pow(1.-y,2.5)*.6+smoothstep(.02,.0,abs(fract(y*3.-t*.4)-.5)-.02)*.12*(1.-y);gl_FragColor=vec4(1.,.36,.28,a);}' })); scene.add(beacon);
   if (S.done.tree) clearTree(); if (S.done.final) makeStatue();
@@ -531,5 +582,5 @@ function go() {
   audio.start(); CH.close(); scene.add(hero.root); an.key = ''; $('#hud').hidden = false; $('#touch').hidden = !touch; mode = 'play'; dist = 4.6; canvas.focus(); const was = saved; dress();
   if (was) { P.set(S.p[0], W3.groundAt(S.p[0], S.p[1], 30 * (S.p[1] < -93) + .5), S.p[1]); collide(P, .34); ry = S.p[2]; } else { P.set(30, .15, -8); ry = Math.PI; S.begun = 1; } yaw = ry; pitch = .2; if (!S.done.first) startQuest(QUESTS[0]); if (!was) helpPanel(); hud(); save();
 }
-window.game = { get CH() { return CH; }, get R() { return R; }, get npcs() { return npcs; }, get S() { return S; }, get Q() { return Q; }, get T() { return T; }, get mode() { return mode; }, get near() { return near; }, free: (g, l, pl) => { S.place = pl; plan = null; startReal(g, l); }, get rest() { return rest; }, get plan() { return plan; }, get kit() { return flatKit; }, get deco() { return deco; }, get W() { return W; }, get cam() { return cam; }, here: () => here(), P, step, press, startQuest, QUESTS, setRy: v => ry = v, setYaw: (v, p = pitch) => { yaw = v; pitch = p; lookT = 0; }, keys, target, modalAct: (a, v) => acts[a]?.(v) };
+window.game = { get CH() { return CH; }, get R() { return R; }, get npcs() { return npcs; }, get S() { return S; }, get Q() { return Q; }, get T() { return T; }, get finn() { return finn; }, get mode() { return mode; }, get near() { return near; }, free: (g, l, pl) => { S.place = pl; plan = null; startReal(g, l); }, get rest() { return rest; }, get plan() { return plan; }, get kit() { return flatKit; }, get deco() { return deco; }, get W() { return W; }, get cam() { return cam; }, here: () => here(), P, step, press, startQuest, QUESTS, setRy: v => ry = v, setYaw: (v, p = pitch) => { yaw = v; pitch = p; lookT = 0; }, keys, target, modalAct: (a, v) => acts[a]?.(v) };
 const h = window.claude?.hot; h?.ready ? h.ready(boot) : boot(h?.data ?? {});
