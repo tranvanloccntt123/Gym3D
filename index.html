@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Iron Bay</title>
+<meta name="claude:search" content="Third-person 3D game that gets you to exercise in real life. The character demonstrates bodyweight and gym exercises, sets the pace and counts out loud while the player follows along at home or at a gym. Logged real sets build strength and visible muscle on the character, which unlocks strength jobs around a small seaside city. Fitness RPG, workout tracker with streaks and a colourful low-poly look.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Rubik:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="view" tabindex="0" aria-label="Game view"></canvas>
+<div id="tags"></div>
+<div id="hud" hidden>
+  <div id="stats"><div class="row"><b id="clock">Day 1, 8:00</b><b id="cash">$40</b></div><div class="bar" id="energy"><i></i><span>Energy</span></div><div id="buffs"></div></div>
+  <div id="quest"><b></b><p></p><div class="timer"><i></i></div></div>
+  <div id="corner"><canvas id="mini" width="264" height="264"></canvas><nav><button data-k="KeyT" class="now">Train <kbd>T</kbd></button><button data-k="KeyB">Character <kbd>B</kbd></button><button data-k="KeyI">Bag <kbd>I</kbd></button><button data-k="KeyM">Map <kbd>M</kbd></button><button data-k="KeyH">Help <kbd>H</kbd></button></nav></div>
+  <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+  <div id="rep" hidden><div class="top"><b id="repname"></b><span id="repcount"></span></div><div id="track"><i id="zone"></i><i id="best"></i><i id="mark"></i></div><div class="top"><span id="rephint"></span><button data-k="Escape">Rack it</button></div></div>
+  <section id="coach" hidden aria-label="Workout"></section>
+  <div id="call"></div>
+  <div id="toasts"></div>
+</div>
+<div id="touch" hidden><div id="stick"><i></i></div><button id="tuse">Use</button><button id="tjump">Jump</button><button id="trun">Run</button></div>
+<div id="modal" hidden></div>
+<div id="fade"></div>
+<section id="char" class="make"><div id="side"><header><h1>Iron Bay</h1><p>Train for real. Your character grows with every set you do.</p></header><div id="opts"></div><footer><button id="play" class="big" disabled>Loading 0%</button></footer></div></section>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
